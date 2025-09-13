@@ -1,36 +1,46 @@
 <?php
-session_start();
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') { header("Location: log.php"); exit; }
 include 'db.php';
-$err = '';
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $title = trim($_POST['title']);
-    $author = trim($_POST['author']);
-    if ($title === '') $err = "write title please";
-    else {
-        $stmt = $conn->prepare("INSERT INTO books (title, author, status, created_at) VALUES (?, ?, 'available', NOW())");
-       
-if ($stmt) {
-    $stmt->bind_param("ss", $title, $author);
-    $stmt->execute();
-    $stmt->close();
-    header("location: admin_dashboard.php");
-    exit();
-} else {
-    echo "Error: " . $conn->error;
-}
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    $available = isset($_POST['avilable']) ;
+    $copies = $_POST['copies'];
+
+    $sql = "INSERT INTO books (title, description, avilable, copies) 
+            VALUES ('$title', '$description', '$avilable', '$copies')";
+
+    if ($conn->query($sql)) {
         header("Location: admin_dashboard.php");
         exit;
+    } else {
+        echo "Error: " . $conn->error;
     }
 }
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>add book</title></head><body>
-<h2>Add new book</h2>
-<form method="post">
-    title: <input name="title" required><br><br>
-    Author: <input name="author"><br><br>
-    <button type="submit">submit</button>
-</form>
-<?php if($err) echo "<p style='color:red;'>$err</p>"; ?>
-<p><a href="admin_dashboard.php">Return to admin dashboard</a></p>
-</body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Add Book</title>
+</head>
+<body>
+    <h1>Add New Book</h1>
+    <form method="post">
+        <label>Title:</label><br>
+        <input type="text" name="title" required><br><br>
+
+        <label>Description:</label><br>
+        <textarea name="description"></textarea><br><br>
+
+        <label>Available:</label>
+        <input type="checkbox" name="avilable"><br><br>
+
+        <label>Copies:</label><br>
+        <input type="number" name="copies" required><br><br>
+
+        <button type="submit">Save</button>
+    </form>
+</body>
+</html>

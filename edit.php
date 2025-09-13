@@ -1,42 +1,53 @@
 <?php
-session_start();
-if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') { header("Location: log.php"); exit; }
 include 'db.php';
 
-$id = intval($_GET['id'] ?? 0);
-if ($id <= 0) { die("unknown book"); }
+$id = $_GET['id'];
+$book = $conn->query("SELECT * FROM books WHERE id=$id")->fetch_assoc();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $title = trim($_POST['title']);
-    $author = trim($_POST['author']);
-    $status = ($_POST['status'] === 'borrowed') ? 'borrowed' : 'available';
-    $stmt = $conn->prepare("UPDATE books SET title = ?, author = ?, status = ? WHERE id = ?");
-    $stmt->bind_param("sssi", $title, $author, $status, $id);
-    $stmt->execute();
-    $stmt->close();
-    header("Location: admin_dashboard.php");
-    exit;
-}
+    $title = $_POST['title'];
+    $description = $_POST['description'];
+    $avilable = isset($_POST['avilable']) ;
+    $copies = $_POST['copies'];
 
-$stmt = $conn->prepare("SELECT * FROM books WHERE id = ?");
-$stmt->bind_param("i", $id);
-$stmt->execute();
-$res = $stmt->get_result();
-$book = $res->fetch_assoc();
-$stmt->close();
-if (!$book) die("book not found.");
+    $sql = "UPDATE books SET 
+                title='$title', 
+                description='$description', 
+                avilable='$avilable', 
+                copies='$copies' 
+            WHERE id=$id";
+
+    if ($conn->query($sql)) {
+        header("Location: admin_dashboard.php");
+        exit;
+    } else {
+        echo "Error: " . $conn->error;
+    }
+}
 ?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><title>edit book</title></head><body>
-<h2>edit book</h2>
-<form method="post">
-    Address: <input name="title" value="<?= htmlspecialchars($book['title']) ?>" required><br><br>
-    Author: <input name="author" value="<?= htmlspecialchars($book['author']) ?>"><br><br>
-    status:
-    <select name="status">
-        <option value="available" <?= $book['status']=='available' ? 'selected' : '' ?>>Available</option>
-        <option value="borrowed" <?= $book['status']=='borrowed' ? 'selected' : '' ?>>is bowrrowed</option>
-    </select><br><br>
-    <button type="submit">submit</button>
-</form>
-<p><a href="admin_dashboard.php">return to admin dashboard.</a></p>
-</body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Book</title>
+</head>
+<body>
+    <h1>Edit Book</h1>
+    <form method="post">
+        <label>Title:</label><br>
+        <input type="text" name="title" value="<?= $book['title'] ?>" required><br><br>
+
+        <label>Description:</label><br>
+        <textarea name="description"><?= $book['description'] ?></textarea><br><br>
+
+        <label>Available:</label>
+        <input type="checkbox" name="avilable" <?= $book['avilable'] ? 'checked' : '' ?>><br><br>
+
+        <label>Copies:</label><br>
+        <input type="number" name="copies" value="<?= $book['copies'] ?>" required><br><br>
+
+        <button type="submit">Update</button>
+    </form>
+</body>
+</html>
